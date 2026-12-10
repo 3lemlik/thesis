@@ -1,0 +1,25 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{db}/documents {
+    function ownerUid() { return get(/databases/$(db)/documents/meta/owner).data.uid; }
+    function isOwner() {
+      return request.auth != null
+        && exists(/databases/$(db)/documents/meta/owner)
+        && ownerUid() == request.auth.uid;
+    }
+    // صاحب البحث: ينكتب مرة وحدة بس (أول دخول)
+    match /meta/owner {
+      allow read: if true;
+      allow create: if request.auth != null && request.resource.data.uid == request.auth.uid;
+      allow update, delete: if false;
+    }
+    match /meta/doc {
+      allow read: if true;
+      allow write: if isOwner();
+    }
+    match /sections/{id} {
+      allow read: if true;
+      allow write: if isOwner();
+    }
+  }
+}
